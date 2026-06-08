@@ -5,6 +5,8 @@ import { ConvexClientProvider } from "@/components/ConvexClientProvider";
 import Script from "next/script";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
