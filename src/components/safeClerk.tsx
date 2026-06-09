@@ -4,29 +4,35 @@ import { useAuth as useClerkAuth, useUser as useClerkUser, SignInButton as Clerk
 
 const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
+const mockUser = {
+  id: "dev-user-id",
+  fullName: "Dev User",
+  primaryEmailAddress: { emailAddress: "dev@triprival.local" },
+  emailAddresses: [{ emailAddress: "dev@triprival.local" }],
+  primaryPhoneNumber: null,
+  phoneNumbers: [],
+  imageUrl: "",
+};
+
 export function useAuth() {
   if (!clerkKey) {
-    return { isSignedIn: false, isLoaded: true, userId: null, sessionId: null };
+    return { isSignedIn: true, isLoaded: true, userId: "dev-user-id", sessionId: "dev-session" };
   }
   return useClerkAuth();
 }
 
 export function useUser() {
   if (!clerkKey) {
-    return { isSignedIn: false, isLoaded: true, user: null };
+    return { isSignedIn: true, isLoaded: true, user: mockUser };
   }
   return useClerkUser();
 }
 
-export function SignInButton(props: { mode?: string; children?: React.ReactNode }) {
+export function SignInButton(_props: Record<string, unknown>) {
   if (!clerkKey) {
-    return (
-      <a href="#" className="text-orange-600 hover:text-orange-700 font-medium text-sm">
-        Sign In
-      </a>
-    );
+    return null;
   }
-  return <ClerkSignInButton {...props} />;
+  return <ClerkSignInButton {..._props} />;
 }
 
 export function UserButton() {
