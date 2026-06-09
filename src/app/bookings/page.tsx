@@ -4,7 +4,7 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Navbar } from "@/components/Navbar";
 import { BookingCard } from "@/components/BookingCard";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/components/safeClerk";
 import { useSyncUser } from "@/components/useSyncUser";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";

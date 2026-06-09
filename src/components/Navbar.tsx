@@ -1,14 +1,17 @@
 "use client";
 
-import { useUser, UserButton, SignInButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { useSyncUser } from "./useSyncUser";
+import { NotificationBell } from "./NotificationBell";
 import { Button } from "@/components/ui/button";
-import { Mountain, Compass, Ticket } from "lucide-react";
+import { Mountain, Compass, Ticket, Users, Plus, Shield, User, UserCheck } from "lucide-react";
+import { useUser, UserButton, SignInButton } from "./safeClerk";
+
+const hasClerk = typeof process !== "undefined" && !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 export function Navbar() {
   const { isSignedIn, isLoaded } = useUser();
-  useSyncUser();
+  const dbUser = useSyncUser();
 
   return (
     <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm">
@@ -39,16 +42,54 @@ export function Navbar() {
                   Trips
                 </Link>
                 <Link
+                  href="/groups"
+                  className="flex items-center gap-1.5 text-gray-600 hover:text-orange-600 font-medium transition-colors text-sm"
+                >
+                  <Users className="w-4 h-4" />
+                  Groups
+                </Link>
+                <Link
+                  href="/tripmate"
+                  className="flex items-center gap-1.5 text-gray-600 hover:text-orange-600 font-medium transition-colors text-sm"
+                >
+                  <UserCheck className="w-4 h-4" />
+                  Find Buddies
+                </Link>
+                <Link
+                  href="/trips/create"
+                  className="flex items-center gap-1.5 text-gray-600 hover:text-orange-600 font-medium transition-colors text-sm"
+                >
+                  <Plus className="w-4 h-4" />
+                  Create Trip
+                </Link>
+                <Link
                   href="/bookings"
                   className="flex items-center gap-1.5 text-gray-600 hover:text-orange-600 font-medium transition-colors text-sm"
                 >
                   <Ticket className="w-4 h-4" />
                   My Bookings
                 </Link>
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-1.5 text-gray-600 hover:text-orange-600 font-medium transition-colors text-sm"
+                >
+                  <User className="w-4 h-4" />
+                  Profile
+                </Link>
+                <Link
+                  href="/admin"
+                  className="flex items-center gap-1.5 text-gray-600 hover:text-orange-600 font-medium transition-colors text-sm"
+                >
+                  <Shield className="w-4 h-4" />
+                  Admin
+                </Link>
               </>
             )}
             {isLoaded && (
               <div className="flex items-center gap-3">
+                {isSignedIn && dbUser && (
+                  <NotificationBell userId={dbUser._id} />
+                )}
                 {isSignedIn ? (
                   <UserButton />
                 ) : (

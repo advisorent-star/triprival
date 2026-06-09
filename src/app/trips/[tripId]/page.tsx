@@ -3,12 +3,13 @@
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useParams, useRouter } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/components/safeClerk";
 import { useSyncUser } from "@/components/useSyncUser";
 import { Navbar } from "@/components/Navbar";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Calendar, MapPin, Users, CheckCircle, Clock, AlertCircle, ArrowLeft } from "lucide-react";
+import { ShareButton } from "@/components/ShareButton";
+import { Calendar, MapPin, Users, CheckCircle, Clock, AlertCircle, ArrowLeft, Loader2, Check } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -23,8 +24,14 @@ export default function TripDetailPage() {
   const tripId = params.tripId as string;
   const trip = useQuery(api.bookings.getTrip, { tripId: tripId as any });
 
+  const [showWaitlistForm, setShowWaitlistForm] = useState(false);
+  const [waitlistSeats, setWaitlistSeats] = useState(1);
+  const [isJoiningWaitlist, setIsJoiningWaitlist] = useState(false);
+  const [waitlistJoined, setWaitlistJoined] = useState(false);
+
   const reserveSeat = useMutation(api.bookings.reserveSeat);
   const createOrder = useMutation(api.payments.createRazorpayOrder);
+  const joinWaitlist = useMutation(api.bookings.joinWaitlist);
 
   const handleReserve = async () => {
     if (!dbUser || !trip) return;
@@ -67,6 +74,24 @@ export default function TripDetailPage() {
       alert(error.message || "Failed to reserve seat. Please try again.");
     } finally {
       setIsReserving(false);
+    }
+  };
+
+  const handleJoinWaitlist = async () => {
+    if (!dbUser || !trip) return;
+    setIsJoiningWaitlist(true);
+    try {
+      await joinWaitlist({
+        tripId: trip._id,
+        userId: dbUser._id,
+        seatsRequested: waitlistSeats,
+      });
+      setWaitlistJoined(true);
+      setShowWaitlistForm(false);
+    } catch (error: any) {
+      alert(error.message || "Failed to join waitlist.");
+    } finally {
+      setIsJoiningWaitlist(false);
     }
   };
 
@@ -250,9 +275,69 @@ export default function TripDetailPage() {
               )}
 
               {isSoldOut ? (
-                <Button className="w-full" variant="outline" disabled>
-                  Sold Out — Join Waitlist
-                </Button>
+                waitlistJoined ? (
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
+                    <Check className="w-5 h-5 text-green-600 mx-auto mb-1" />
+                    <p className="text-sm font-medium text-green-800">You're on the waitlist!</p>
+                    <p className="text-xs text-green-600 mt-1">We'll notify you when a spot opens up.</p>
+                  </div>
+                ) : showWaitlistForm ? (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Seats needed
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => setWaitlistSeats(Math.max(1, waitlistSeats - 1))}
+                          className="w-10 h-10 rounded-lg border border-gray-300 flex items-center justify-center text-lg font-bold hover:bg-gray-50"
+                        >
+                          −
+                        </button>
+                        <span className="text-xl font-semibold w-8 text-center">{waitlistSeats}</span>
+                        <button
+                          onClick={() => setWaitlistSeats(waitlistSeats + 1)}
+                          className="w-10 h-10 rounded-lg border border-gray-300 flex items-center justify-center text-lg font-bold hover:bg-gray-50"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowWaitlistForm(false)}
+                        className="flex-1"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={handleJoinWaitlist}
+                        disabled={isJoiningWaitlist}
+                        className="flex-1"
+                      >
+                        {isJoiningWaitlist ? (
+                          <span className="flex items-center gap-2">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Joining...
+                          </span>
+                        ) : (
+                          `Join Waitlist`
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    className="w-full"
+                    variant="outline"
+                    onClick={() => setShowWaitlistForm(true)}
+                  >
+                    Sold Out — Join Waitlist
+                  </Button>
+                )
               ) : isSignedIn ? (
                 <Button
                   className="w-full"
@@ -271,6 +356,15 @@ export default function TripDetailPage() {
                 <Clock className="w-3 h-3 inline mr-1" />
                 Reservation held for 10 minutes after booking
               </p>
+
+              <div className="mt-4 pt-4 border-t border-gray-100">
+                <p className="text-xs text-gray-500 mb-2">Share this trip with friends</p>
+                <ShareButton
+                  url={typeof window !== "undefined" ? window.location.href : ""}
+                  text={`🏔️ Check out this trip to ${trip.destination} on TripRival!`}
+                  size="sm"
+                />
+              </div>
             </div>
           </div>
         </div>
