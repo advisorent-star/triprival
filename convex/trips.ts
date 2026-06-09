@@ -1,5 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { getCurrentUser } from "./helpers";
 
 export const listTrips = query({
   args: {},
@@ -25,6 +26,8 @@ export const createTrip = mutation({
   args: {
     title: v.string(),
     destination: v.string(),
+    region: v.union(v.literal("uttarakhand"), v.literal("himachal")),
+    category: v.union(v.literal("bachelor"), v.literal("corporate"), v.literal("mixed")),
     description: v.string(),
     startDate: v.number(),
     endDate: v.number(),
@@ -41,15 +44,7 @@ export const createTrip = mutation({
     }))),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
-      .first();
-
-    if (!user) throw new Error("User not found");
+    const user = await getCurrentUser(ctx);
 
     return await ctx.db.insert("trips", {
       ...args,

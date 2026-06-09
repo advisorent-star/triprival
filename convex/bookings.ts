@@ -261,7 +261,9 @@ export const joinWaitlist = mutation({
       ? Math.max(...waitlistEntries.map((e) => e.position))
       : 0;
 
-    return await ctx.db.insert("waitlist", {
+    const trip = await ctx.db.get(args.tripId);
+
+    const waitlistId = await ctx.db.insert("waitlist", {
       tripId: args.tripId,
       userId: args.userId,
       position: maxPosition + 1,
@@ -270,6 +272,20 @@ export const joinWaitlist = mutation({
       acceptedAt: undefined,
       createdAt: Date.now(),
     });
+
+    await ctx.db.insert("notifications", {
+      userId: args.userId,
+      type: "waitlist_open",
+      title: "You're on the Waitlist!",
+      message: trip
+        ? `You're #${maxPosition + 1} on the waitlist for ${trip.title}. We'll notify you when a spot opens.`
+        : `You're #${maxPosition + 1} on the waitlist. We'll notify you when a spot opens.`,
+      link: `/trips/${args.tripId}`,
+      read: false,
+      createdAt: Date.now(),
+    });
+
+    return waitlistId;
   },
 });
 
@@ -293,6 +309,45 @@ export const createPaymentRecord = mutation({
       installmentNumber: args.installmentNumber,
       notes: undefined,
     });
+  },
+});
+
+export const handlePaymentFailed = internalMutation({
+  args: {
+    razorpayOrderId: v.string(),
+    razorpayPaymentId: v.string(),
+    errorCode: v.string(),
+    errorDescription: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const payment = await ctx.db
+      .query("payments")
+      .withIndex("by_razorpayOrderId", (q) => q.eq("razorpayOrderId", args.razorpayOrderId))
+      .unique();
+
+    if (!payment) throw new Error("Payment record not found");
+    if (payment.status !== "created") return { status: "already_processed" };
+
+    await ctx.db.patch(payment._id, {
+      razorpayPaymentId: args.razorpayPaymentId,
+      status: "failed",
+      notes: `Failed: ${args.errorCode} - ${args.errorDescription}`,
+    });
+
+    const booking = await ctx.db.get(payment.bookingId);
+    if (booking) {
+      await ctx.db.insert("notifications", {
+        userId: booking.userId,
+        type: "payment_failed",
+        title: "Payment Failed",
+        message: `Your payment of ${(payment.amount / 100).toLocaleString("en-IN")} INR failed. Please try again.`,
+        link: `/bookings/${payment.bookingId}`,
+        read: false,
+        createdAt: Date.now(),
+      });
+    }
+
+    return { status: "recorded" };
   },
 });
 
@@ -368,6 +423,18 @@ export const cancelBooking = mutation({
       });
     }
 
+    await ctx.db.insert("notifications", {
+      userId: booking.userId,
+      type: newStatus === "refund_init" ? "refund_processed" : "booking_confirmed",
+      title: newStatus === "refund_init" ? "Refund Being Processed" : "Booking Cancelled",
+      message: newStatus === "refund_init"
+        ? `Your refund is being processed. It typically takes 5–7 business days.`
+        : `Your booking has been cancelled.`,
+      link: `/bookings/${args.bookingId}`,
+      read: false,
+      createdAt: Date.now(),
+    });
+
     return { status: newStatus };
   },
 });
@@ -410,6 +477,18 @@ export const handleRazorpayWebhook = internalMutation({
       balanceDue: Math.max(0, newBalanceDue),
       confirmedAt: Date.now(),
       reservedUntil: undefined,
+    });
+
+    await ctx.db.insert("notifications", {
+      userId: booking.userId,
+      type: newStatus === "fully_paid" ? "fully_paid" : "deposit_paid",
+      title: newStatus === "fully_paid" ? "Payment Complete!" : "Deposit Confirmed",
+      message: newStatus === "fully_paid"
+        ? `Your payment for the trip is complete. You're all set!`
+        : `Your deposit has been confirmed. Your seat is locked in!`,
+      link: `/bookings/${payment.bookingId}`,
+      read: false,
+      createdAt: Date.now(),
     });
 
     return { status: "processed", bookingStatus: newStatus };
