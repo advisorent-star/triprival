@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUser } from "./helpers";
 
 // ─── COMPATIBILITY SCORING ─────────────────────────────────────
@@ -214,7 +215,7 @@ export const getMyMatchRequests = query({
     const enrichRequests = async (requests: any[], userIdField: string, otherUserIdField: string) =>
       Promise.all(
         requests.map(async (r) => {
-          const otherUser = await ctx.db.get(r[otherUserIdField]);
+          const otherUser = await ctx.db.get(r[otherUserIdField]) as Doc<"users"> | null;
           const otherProfile = await ctx.db
             .query("travelerProfiles")
             .withIndex("by_userId", (q) => q.eq("userId", r[otherUserIdField]))

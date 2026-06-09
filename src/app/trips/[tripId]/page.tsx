@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useMutation } from "convex/react";
+import { useAction, useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useParams, useRouter } from "next/navigation";
 import { useUser } from "@/components/safeClerk";
@@ -30,7 +30,7 @@ export default function TripDetailPage() {
   const [waitlistJoined, setWaitlistJoined] = useState(false);
 
   const reserveSeat = useMutation(api.bookings.reserveSeat);
-  const createOrder = useMutation(api.payments.createRazorpayOrder);
+  const createOrder = useAction(api.payments.createRazorpayOrder);
   const joinWaitlist = useMutation(api.bookings.joinWaitlist);
 
   const handleReserve = async () => {

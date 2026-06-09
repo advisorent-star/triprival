@@ -319,10 +319,10 @@ function OverviewTab({ group, trips, selectTrip, isOrganizer }: any) {
       <div className="bg-white rounded-xl border border-gray-200 p-6">
         <h3 className="text-lg font-semibold text-gray-900 mb-4">Cost Splitter</h3>
 
-        {costSplit === undefined ? (
+        {!costSplit ? (
           <div className="flex items-center gap-2 text-gray-400 text-sm py-2">
             <div className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
-            Calculating...
+            Loading...
           </div>
         ) : !costSplit.tripSelected ? (
           <div className="bg-gray-50 rounded-lg p-4 text-center text-gray-500 text-sm">
@@ -341,24 +341,24 @@ function OverviewTab({ group, trips, selectTrip, isOrganizer }: any) {
               </div>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-gray-600">Price per person</span>
-                <span className="text-sm font-medium text-gray-900">{formatCurrency(costSplit.pricePerPerson)}</span>
+                <span className="text-sm font-medium text-gray-900">{formatCurrency(costSplit.pricePerPerson!)}</span>
               </div>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-gray-600">Deposit per person</span>
-                <span className="text-sm font-medium text-gray-900">{formatCurrency(costSplit.depositPerPerson)}</span>
+                <span className="text-sm font-medium text-gray-900">{formatCurrency(costSplit.depositPerPerson!)}</span>
               </div>
               <div className="border-t border-orange-200 mt-2 pt-2">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-gray-900">Total for {costSplit.payingMembers} paying member{costSplit.payingMembers !== 1 ? "s" : ""}</span>
-                  <span className="text-lg font-bold text-orange-600">{formatCurrency(costSplit.totalCost)}</span>
+                  <span className="text-lg font-bold text-orange-600">{formatCurrency(costSplit.totalCost!)}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs text-gray-500 mt-1">
                   <span>Total deposit</span>
-                  <span>{formatCurrency(costSplit.totalDeposit)}</span>
+                  <span>{formatCurrency(costSplit.totalDeposit!)}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs text-gray-500">
                   <span>Balance after deposit</span>
-                  <span>{formatCurrency(costSplit.balanceTotal)}</span>
+                  <span>{formatCurrency(costSplit.balanceTotal!)}</span>
                 </div>
               </div>
             </div>
@@ -371,7 +371,7 @@ function OverviewTab({ group, trips, selectTrip, isOrganizer }: any) {
 
             <div className="space-y-2">
               <h4 className="text-sm font-semibold text-gray-700">Per-Member Breakdown</h4>
-              {costSplit.members.map((m: any) => (
+              {(costSplit.members ?? []).map((m: any) => (
                 <div key={m.memberId} className="flex items-center justify-between py-1.5 border-b border-gray-100 last:border-0">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-xs font-semibold text-gray-600">
@@ -383,8 +383,7 @@ function OverviewTab({ group, trips, selectTrip, isOrganizer }: any) {
                     )}
                   </div>
                   <span className="text-sm font-medium text-gray-900">
-                    {m.isExempted ? "—" : formatCurrency(costSplit.pricePerPerson)}
-                  </span>
+                    {m.isExempted ? "—" : formatCurrency(costSplit.pricePerPerson!)}</span>
                 </div>
               ))}
             </div>

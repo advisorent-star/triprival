@@ -1,5 +1,5 @@
 import { httpRouter } from "convex/server";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 
 const http = httpRouter();
@@ -26,7 +26,7 @@ http.route({
     }
 
     if (event === "payment.captured") {
-      await ctx.runAction(internal.payments.verifyWebhookAndConfirm, {
+      await ctx.runAction(api.payments.verifyWebhookAndConfirm, {
         orderId: paymentEntity.order_id,
         paymentId: paymentEntity.id,
         method: paymentEntity.method,

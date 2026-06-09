@@ -35,7 +35,7 @@ export default function ChatPage() {
 
   const sendMessage = useMutation(api.chats.sendMessage);
   const markAsRead = useMutation(api.chats.markAsRead);
-  const myProfile = useQuery(api.travelProfiles.getMyProfile);
+  const myProfile = useQuery(api.travelProfiles.getMyProfile, {});
 
   const otherUser =
     chat && dbUser

@@ -21,12 +21,13 @@ export const createRazorpayOrder = action({
   args: {
     bookingId: v.id("bookings"),
   },
-  handler: async (ctx, args) => {
-    const booking = await ctx.runQuery(api.bookings.getBooking, { bookingId: args.bookingId });
+  handler: async (ctx, args): Promise<{ orderId: string; amount: number; currency: string; keyId: string }> => {
+    const booking: any = await ctx.runQuery(api.bookings.getBooking, { bookingId: args.bookingId });
     if (!booking) throw new Error("Booking not found");
     if (booking.status !== "pending") throw new Error("Booking is not in pending state");
 
-    const trip = await ctx.runQuery(api.bookings.getTrip, { tripId: booking.tripId });
+    const trip: any = await ctx.runQuery(api.bookings.getTrip, { tripId: booking.tripId });
+    if (!trip) throw new Error("Trip not found");
 
     const depositAmount = Math.min(trip.depositAmount * booking.seatsReserved, booking.totalAmount);
 
@@ -59,7 +60,7 @@ export const createRazorpayOrder = action({
 
     const order = await response.json();
 
-    await ctx.runMutation(internal.bookings.createPaymentRecord, {
+    await ctx.runMutation(api.bookings.createPaymentRecord, {
       bookingId: args.bookingId,
       razorpayOrderId: order.id,
       amount: depositAmount,
@@ -81,7 +82,7 @@ export const verifyRazorpaySignature = action({
     paymentId: v.string(),
     signature: v.string(),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<{ verified: boolean }> => {
     const keySecret = process.env.RAZORPAY_KEY_SECRET!;
     const expectedSignature = await hmacSha256(keySecret, `${args.orderId}|${args.paymentId}`);
 
@@ -107,7 +108,7 @@ export const verifyWebhookAndConfirm = action({
     bodyText: v.string(),
     signature: v.string(),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<{ status: string }> => {
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET!;
     const expectedSignature = await hmacSha256(webhookSecret, args.bodyText);
 
