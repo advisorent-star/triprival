@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useRouter } from "next/navigation";
-import { Bell, Check, Loader2, CreditCard, Users, AlertCircle, Ticket, Mountain } from "lucide-react";
+import { Bell, Check, Loader2, CreditCard, Users, AlertCircle, Ticket, Mountain, MessageCircle } from "lucide-react";
 
 const typeIcons: Record<string, React.ReactNode> = {
   booking_confirmed: <Check className="w-4 h-4 text-green-500" />,
@@ -15,6 +15,10 @@ const typeIcons: Record<string, React.ReactNode> = {
   waitlist_open: <Ticket className="w-4 h-4 text-orange-500" />,
   waitlist_accepted: <Ticket className="w-4 h-4 text-green-500" />,
   trip_reminder: <Mountain className="w-4 h-4 text-orange-500" />,
+  match_request_received: <Users className="w-4 h-4 text-purple-500" />,
+  match_request_accepted: <Check className="w-4 h-4 text-green-500" />,
+  match_rejected: <AlertCircle className="w-4 h-4 text-red-500" />,
+  new_message: <MessageCircle className="w-4 h-4 text-orange-500" />,
   group_invite: <Users className="w-4 h-4 text-blue-500" />,
   member_joined: <Users className="w-4 h-4 text-green-500" />,
 };

@@ -237,6 +237,19 @@ export const joinGroup = mutation({
       joinedAt: Date.now(),
     });
 
+    // Notify organizer
+    if (group.organizerId && group.organizerId.toString() !== user._id.toString()) {
+      await ctx.db.insert("notifications", {
+        userId: group.organizerId,
+        type: "member_joined",
+        title: `${user.name ?? "Someone"} joined "${group.name}"`,
+        body: `${user.name ?? "A new traveler"} joined your group.`,
+        link: `/groups/${group._id}`,
+        read: false,
+        createdAt: Date.now(),
+      });
+    }
+
     return { groupId: group._id };
   },
 });
@@ -331,22 +344,38 @@ export const voteOnDates = mutation({
 
     if (!membership) throw new Error("You are not a member of this group.");
 
-    const existingVotes = await ctx.db
+    const group = await ctx.db.get(args.groupId);
+    if (!group) throw new Error("Group not found");
+
+    const now = Date.now();
+    const oldVotes = await ctx.db
       .query("dateVotes")
       .withIndex("by_groupId", (q) => q.eq("groupId", args.groupId))
       .collect();
 
-    const userVotes = existingVotes.filter((v) => v.userId.toString() === user._id.toString());
-    for (const vote of userVotes) {
-      await ctx.db.delete(vote._id);
-    }
-
-    for (const vote of args.votes) {
-      await ctx.db.insert("dateVotes", {
+    const userVotes = oldVotes.filter((v) => v.userId.toString() === user._id.toString());
+    // Batch delete old votes and insert new ones
+    await Promise.all([
+      ...(oldVotes?.map((v) => ctx.db.delete(v._id)) ?? []),
+      ...args.votes.map((vote) => ctx.db.insert("dateVotes", {
         groupId: args.groupId,
         userId: user._id,
         dateOption: vote.dateOption,
         vote: vote.vote,
+        votedAt: now,
+      })),
+    ]);
+
+    // Notify organizer that someone voted
+    if (group.organizerId && group.organizerId.toString() !== user._id.toString()) {
+      await ctx.db.insert("notifications", {
+        userId: group.organizerId,
+        type: "member_joined",
+        title: `${user.name ?? "Someone"} voted on dates in "${group.name}"`,
+        body: `${user.name ?? "A group member"} updated their date availability.`,
+        link: `/groups/${args.groupId}`,
+        read: false,
+        createdAt: now,
       });
     }
 
@@ -453,6 +482,19 @@ export const joinPublicGroup = mutation({
       paymentStatus: "pending",
       joinedAt: Date.now(),
     });
+
+    // Notify organizer
+    if (group.organizerId && group.organizerId.toString() !== user._id.toString()) {
+      await ctx.db.insert("notifications", {
+        userId: group.organizerId,
+        type: "member_joined",
+        title: `${user.name ?? "Someone"} joined "${group.name}"`,
+        body: `${user.name ?? "A new traveler"} joined your public group.`,
+        link: `/groups/${group._id}`,
+        read: false,
+        createdAt: Date.now(),
+      });
+    }
 
     return { groupId: group._id, inviteCode: group.inviteCode };
   },
